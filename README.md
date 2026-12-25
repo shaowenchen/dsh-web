@@ -1,5 +1,7 @@
 # dsh-web
 
+English | [简体中文](./README.zh-CN.md)
+
 **Run DeepSeek Harness — DeepSeek's open-source AI coding agent — as a self-hosted web application in a single container.**
 
 One image, one command, and you get a full harness workspace with a web UI, secure model routing, and durable storage that survives even the most ephemeral of platforms.
@@ -40,7 +42,11 @@ docker compose up -d --build
 docker compose logs -f dsh-web
 ```
 
-## Access
+Published image: `shaowenchen/dsh-web:latest`.
+
+## Usage
+
+### Access
 
 1. Copy the URL from the startup logs (it includes the token):
    ```
@@ -48,6 +54,13 @@ docker compose logs -f dsh-web
    ```
 2. Replace the address with your host or domain:port, e.g. `https://chat.example.com:8443/?token=xxxx`.
 3. For domain access, set `TRUSTED_HOST` in `.env` to match the browser's Host header (may include a port).
+
+### Restarting dsh
+
+`dsh-restart` asks the running `dsh` process to shut down; the entrypoint
+restarts it in place without restarting the container. Use
+`dsh-restart --clean` to wipe `$DSH_HOME/profiles` first so dsh rebuilds the
+plugin runtime from the image.
 
 ## Configuration
 
@@ -74,7 +87,7 @@ docker compose logs -f dsh-web
 |---|---|---|---|
 | `S3_BUCKET` | yes* | empty | Bucket name; enables sync when set |
 | `S3_PATH` | no | empty | Sub-path prefix inside the bucket |
-| `S3_ENDPOINT` | yes* | empty | e.g. `https://ks3-cn-beijing.ksyuncs.com` |
+| `S3_ENDPOINT` | yes* | empty | e.g. `https://s3.example.com` |
 | `S3_ACCESS_KEY` | yes* | empty | Access key |
 | `S3_SECRET_KEY` | yes* | empty | Secret key |
 | `S3_REGION` | no | empty | e.g. `cn-beijing` |
@@ -109,4 +122,22 @@ Custom provider models (via `BASE_URL` + `MODEL`) are generated with:
 - **Thinking strength** — all seven pi-ai levels selectable in the UI (`off` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max`), default `off` (thinking closed).
 - **Image input** — `defaultInput: [text, image]` declares image support for every model under the gateway. This is a claim, not a check: a model whose gateway refuses images will be rejected mid-turn. To narrow per-model, declare the model's `input` field once the true vision set is known.
 
-Image: `shaowenchen/dsh-web:latest`
+## Development and testing
+
+This repository has no standalone unit-test suite. Verification is done through
+the Docker build and the CI workflow in `.github/workflows/ci.yml`:
+
+- Build the image locally with `docker compose build` or
+  `docker compose up -d --build`.
+- On every push to `master`, CI first builds the image without pushing it,
+  installs the pinned `@deepseek-ai/dsh@<DSH_VERSION>`, and scans its browser
+  bundles for references to the ES2024 `Iterator` global that older browsers
+  lack. If the scan fails, no image is pushed.
+- When verification passes, CI pushes `shaowenchen/dsh-web:latest` and
+  `shaowenchen/dsh-web:master`.
+
+The workflow also supports manual runs through `workflow_dispatch`.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
